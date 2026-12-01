@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مدقق الهاتف - اليمن</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui}
+body{background:#0f172a;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;margin:0}
+.card{background:#1e293b;width:100%;max-width:420px;padding:24px;border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center}
+h1{margin:0 0 8px;font-size:26px}
+p{color:#94a3b8;font-size:14px}
+input{width:100%;padding:14px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:#fff;font-size:18px;text-align:center;outline:none;margin:16px 0 12px}
+input:focus{border-color:#22c55e}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:#22c55e;color:#000;font-weight:800;font-size:17px;cursor:pointer}
+#result{margin-top:16px;padding:14px;border-radius:12px;display:none;font-weight:700;line-height:1.7}
+.ok{background:#14532d;color:#dcfce7}
+.bad{background:#7f1d1d;color:#fee2e2}
+small{color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>📱 مدقق الهاتف</h1>
+<p>اكتب رقم يمني وتحقق منه<br><small>مثال: 777123456</small></p>
+<input id="phone" type="tel" placeholder="77X XXX XXX" maxlength="9">
+<button onclick="check()">تحقق الآن</button>
+<div id="result"></div>
+<p><small>يدعم: يمن موبايل - سبأفون - MTN - YOU</small></p>
+</div>
+<script>
+function check(){
+let v=document.getElementById('phone').value.replace(/[^0-9]/g,'');
+let r=document.getElementById('result');
+if(v.startsWith('967')) v=v.slice(3);
+if(v.startsWith('0')) v=v.slice(1);
+r.style.display='block';
+if(v.length!==9 || !v.startsWith('7')){
+r.className='bad';r.id='result';
+r.innerHTML='❌ رقم غير صحيح<br><span style="font-weight:400;font-size:13px">لازم يكون 9 أرقام ويبدأ بـ 7</span>';return;
+}
+let pre=v.slice(0,3);let op='';
+if(['770','771','772','773','774'].includes(pre)) op='YOU (واي)';
+else if(['777','778','779'].includes(pre)) op='MTN';
+else if(['711','712','713','714'].includes(pre)) op='سبأفون';
+else if(['730','731','732','733','734'].includes(pre)) op='يمن موبايل';
+else if(['780','781','782'].includes(pre)) op='عدن نت / YOU';
+else op='شبكة يمنية';
+r.className='ok';r.id='result';
+r.innerHTML='✅ رقم صحيح<br>الشبكة: '+op+'<br>الرقم: +967 '+v;
+}
+</script>
+</body>
+</html>
