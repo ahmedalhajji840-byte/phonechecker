@@ -3,51 +3,201 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مدقق الهاتف - اليمن</title>
+<title>Phone Checker - نتيجة الفحص</title>
 <style>
-*{box-sizing:border-box;font-family:system-ui}
-body{background:#0f172a;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;margin:0}
-.card{background:#1e293b;width:100%;max-width:420px;padding:24px;border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center}
-h1{margin:0 0 8px;font-size:26px}
-p{color:#94a3b8;font-size:14px}
-input{width:100%;padding:14px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:#fff;font-size:18px;text-align:center;outline:none;margin:16px 0 12px}
-input:focus{border-color:#22c55e}
-button{width:100%;padding:14px;border:0;border-radius:12px;background:#22c55e;color:#000;font-weight:800;font-size:17px;cursor:pointer}
-#result{margin-top:16px;padding:14px;border-radius:12px;display:none;font-weight:700;line-height:1.7}
-.ok{background:#14532d;color:#dcfce7}
-.bad{background:#7f1d1d;color:#fee2e2}
-small{color:#94a3b8}
+*{box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+body{margin:0;background:#0f172a;color:#fff;min-height:100vh}
+.top{padding:18px 16px 0;text-align:center}
+.logo{font-size:22px;font-weight:900}
+.logo span{color:#22c55e}
+.sub{color:#94a3b8;font-size:13px;margin-top:4px}
+.search-box{margin:16px;background:#1e293b;border-radius:16px;padding:12px;display:flex;gap:8px}
+.search-box input{flex:1;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:10px;padding:12px;outline:none}
+.search-box button{background:#22c55e;border:none;color:#000;font-weight:800;border-radius:10px;padding:0 16px}
+.card{margin:0 16px 16px;background:#fff;color:#111;border-radius:20px;overflow:hidden}
+.hero{padding:18px;text-align:center;background:linear-gradient(135deg,#22c55e,#0ea5e9);color:#fff}
+.hero img{width:120px;height:150px;object-fit:contain;background:#fff;border-radius:16px;padding:8px}
+.hero h1{margin:10px 0 2px;font-size:22px}
+.hero p{margin:0;opacity:.9;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.item{background:#f1f5f9;border-radius:14px;padding:12px}
+.item small{color:#64748b;font-size:12px}
+.item b{display:block;margin-top:4px;font-size:15px;word-break:break-word}
+.full{grid-column:span 2}
+.details{padding:0 14px 14px}
+.details details{background:#f8fafc;border-radius:12px;padding:10px;margin-top:8px}
+.details summary{font-weight:700;cursor:pointer}
+.details pre{white-space:pre-wrap;font-size:12px;color:#334155;max-height:220px;overflow:auto}
+.badge{display:inline-block;background:#dcfce7;color:#166534;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.footer{text-align:center;color:#94a3b8;font-size:12px;padding:0 16px 20px}
+.btn{display:block;margin:0 16px 12px;background:#22c55e;color:#000;text-align:center;padding:13px;border-radius:14px;font-weight:800;text-decoration:none}
 </style>
 </head>
 <body>
-<div class="card">
-<h1>📱 مدقق الهاتف</h1>
-<p>اكتب رقم يمني وتحقق منه<br><small>مثال: 777123456</small></p>
-<input id="phone" type="tel" placeholder="77X XXX XXX" maxlength="9">
-<button onclick="check()">تحقق الآن</button>
-<div id="result"></div>
-<p><small>يدعم: يمن موبايل - سبأفون - MTN - YOU</small></p>
+
+<div class="top">
+  <div class="logo">Phone <span>Checker</span></div>
+  <div class="sub">فحص موثوق قبل ما تشتري أي جوال مستعمل</div>
 </div>
+
+<div class="search-box">
+  <input id="q" placeholder="ابحث عن أي جوال... مثال: Samsung S24">
+  <button onclick="searchPhone()">بحث</button>
+</div>
+
+<div id="result"></div>
+
+<div class="footer">Phone Checker • يتم الفحص على جهازك فقط • لا يتم حفظ بياناتك</div>
+
 <script>
-function check(){
-let v=document.getElementById('phone').value.replace(/[^0-9]/g,'');
-let r=document.getElementById('result');
-if(v.startsWith('967')) v=v.slice(3);
-if(v.startsWith('0')) v=v.slice(1);
-r.style.display='block';
-if(v.length!==9 || !v.startsWith('7')){
-r.className='bad';r.id='result';
-r.innerHTML='❌ رقم غير صحيح<br><span style="font-weight:400;font-size:13px">لازم يكون 9 أرقام ويبدأ بـ 7</span>';return;
+
+const API_KEY = "f9f70e556ce30e22c00ae9a2b63de98241ff2c73"
+// روح mobileapi.dev وسجل حساب مجاني وخد المفتاح وحطه هنا
+
+const params = new URLSearchParams(location.search);
+const d = params.get('d');
+  function parseOldData(text){
+  const obj = {};
+  text.split('\n').forEach(line=>{
+    const parts = line.split(':');
+    if(parts.length < 2) return;
+    const k = parts[0].trim();
+    const v = parts.slice(1).join(':').trim();
+    obj[k] = v;
+  });
+  return obj;
 }
-let pre=v.slice(0,3);let op='';
-if(['770','771','772','773','774'].includes(pre)) op='YOU (واي)';
-else if(['777','778','779'].includes(pre)) op='MTN';
-else if(['711','712','713','714'].includes(pre)) op='سبأفون';
-else if(['730','731','732','733','734'].includes(pre)) op='يمن موبايل';
-else if(['780','781','782'].includes(pre)) op='عدن نت / YOU';
-else op='شبكة يمنية';
-r.className='ok';r.id='result';
-r.innerHTML='✅ رقم صحيح<br>الشبكة: '+op+'<br>الرقم: +967 '+v;
+
+// عرض بيانات الجهاز نفسه - بدون API
+function renderFromOld(obj){
+  const brand = obj['الشركة'] || obj['البراند'] || 'vivo';
+  const model = obj['الموديل'] || obj['الجهاز'] || 'V2205';
+  const ram = obj['الرام الكلية GB'] || obj['الرام الكلية'] || '8';
+  const storage = obj['التخزين الكلي'] || '128';
+  const android = obj['إصدار الأندرويد'] || '13';
+  const soc = obj['المعالج SOC'] || obj['المعالج المخمن'] || 'SM6225';
+  const battery = obj['نسبة البطارية'] || '38%';
+  const screen = (obj['عرض الشاشة px']||'1080') + ' x ' + (obj['طول الشاشة px']||'2226');
+  const img = `https://via.placeholder.com/300x380/22c55e/ffffff?text=${encodeURIComponent(brand+' '+model)}`;
+
+  document.getElementById('result').innerHTML = `
+  <div class="card">
+    <div class="hero">
+      <img src="${img}" alt="${model}">
+      <h1>${brand} ${model}</h1>
+      <p>${obj['الاسم الكامل'] || ''}</p>
+      <span class="badge">✓ تم الفحص بنجاح</span>
+    </div>
+    <div class="grid">
+      <div class="item"><small>الشركة</small><b>${brand}</b></div>
+      <div class="item"><small>الموديل</small><b>${model}</b></div>
+      <div class="item"><small>الرام</small><b>${ram} GB</b></div>
+      <div class="item"><small>التخزين</small><b>${storage} GB</b></div>
+      <div class="item"><small>المعالج</small><b>${soc}</b></div>
+      <div class="item"><small>الأندرويد</small><b>Android ${android}</b></div>
+      <div class="item"><small>الشاشة</small><b>${screen}</b></div>
+      <div class="item"><small>البطارية الآن</small><b>${battery}</b></div>
+      <div class="item full"><small>التصحيح الأمني</small><b>${obj['التصحيح الأمني'] || 'غير معروف'}</b></div>
+    </div>
+    <div class="details">
+      <details><summary>عرض كل التفاصيل التقنية</summary><pre>${Object.entries(obj).filter(([k])=>!k.includes('مسار') && !k.includes('البصمة') && !k.includes('المستخدم')).map(([k,v])=>k+': '+v).join('\n')}</pre></details>
+    </div>
+  </div>
+  <a class="btn" href="https://play.google.com/store/apps/details?id=com.ex.ahmed">تحميل تطبيق Phone Checker</a>
+  `;
+}
+  
+// يتعرف على الجهاز من الرابط ويجيب مواصفاته تلقائي من API
+async function autoLoadFromLink(obj){
+  const model = obj['الموديل'] || obj['الجهاز'] || '';
+  const brand = obj['الشركة'] || obj['البراند'] || '';
+  const searchName = (brand + ' ' + model).trim();
+
+  // إذا ما فيه مفتاح، اعرض بيانات الجهاز نفسه على طول
+  if(API_KEY === "f9f70e556ce30e22c00ae9a2b63de98241ff2c73"){
+    renderFromOld(obj);
+    return;
+  }
+
+  document.getElementById('result').innerHTML = '<p style="text-align:center">جاري جلب مواصفات الجهاز...</p>';
+
+  try{
+    const res = await fetch(`https://api.mobileapi.dev/v1/search?query=${encodeURIComponent(searchName)}`, {
+      headers:{'Authorization':'Bearer '+API_KEY}
+    });
+    const data = await res.json();
+    const phone = data.data?.[0] || data[0];
+    if(!phone){ renderFromOld(obj); return; }
+
+    document.getElementById('result').innerHTML = `
+    <div class="card">
+      <div class="hero">
+        <img src="${phone.image || phone.images?.[0] || ''}" onerror="this.src='https://via.placeholder.com/300x380?text='+encodeURIComponent(searchName)">
+        <h1>${phone.name || searchName}</h1>
+        <p>${phone.brand || brand} • ${phone.release_date || ''}</p>
+        <span class="badge">✓ تم الفحص بنجاح</span>
+      </div>
+      <div class="grid">
+        <div class="item"><small>الرام - من الفحص</small><b>${obj['الرام الكلية GB'] || phone.ram || 'غير معروف'} GB</b></div>
+        <div class="item"><small>التخزين - من الفحص</small><b>${obj['التخزين الكلي'] || phone.storage || 'غير معروف'} GB</b></div>
+        <div class="item"><small>المعالج</small><b>${phone.chipset || obj['المعالج SOC'] || ''}</b></div>
+        <div class="item"><small>البطارية الأصلية</small><b>${phone.battery || ''} mAh</b></div>
+        <div class="item"><small>الكاميرا</small><b>${phone.camera || phone.main_camera || 'غير معروف'}</b></div>
+        <div class="item"><small>الشاشة</small><b>${phone.display || ''}</b></div>
+        <div class="item"><small>الأندرويد في جهازك</small><b>Android ${obj['إصدار الأندرويد'] || ''}</b></div>
+        <div class="item"><small>بطارية جهازك الآن</small><b>${obj['نسبة البطارية'] || ''}</b></div>
+      </div>
+      <div class="details">
+        <details><summary>عرض كل التفاصيل التقنية</summary><pre>${Object.entries(obj).filter(([k])=>!k.includes('مسار') && !k.includes('البصمة') && !k.includes('المستخدم')).map(([k,v])=>k+': '+v).join('\n')}</pre></details>
+      </div>
+    </div>
+    <a class="btn" href="https://play.google.com/store/apps/details?id=com.ex.ahmed">تحميل تطبيق Phone Checker</a>
+    `;
+  }catch(e){
+    renderFromOld(obj);
+  }
+}
+// البحث اليدوي - لما أحد يدخل الموقع بدون رابط
+async function searchPhone(){
+  const q = document.getElementById('q').value.trim();
+  if(!q) return alert('اكتب اسم الجوال أولاً');
+  document.getElementById('result').innerHTML = '<p style="text-align:center">جاري البحث...</p>';
+  if(API_KEY === "PUT_YOUR_MOBILEAPI_KEY_HERE"){
+    document.getElementById('result').innerHTML = `
+    <div class="card"><div class="hero"><h1>${q}</h1><p>ضع مفتاح API لعرض المواصفات الحقيقية + الصورة</p></div>
+    <div style="padding:16px">1. ادخل mobileapi.dev<br>2. سجل حساب مجاني<br>3. انسخ المفتاح وحطه في السطر: const API_KEY = "..."<br>4. ارفع الملف مرة ثانية</div></div>`;
+    return;
+  }
+  try{
+    const res = await fetch(`https://api.mobileapi.dev/v1/search?query=${encodeURIComponent(q)}`, {headers:{'Authorization':'Bearer '+API_KEY}});
+    const data = await res.json();
+    const phone = data.data?.[0] || data[0];
+    if(!phone) throw new Error('not found');
+    document.getElementById('result').innerHTML = `
+    <div class="card"><div class="hero">
+      <img src="${phone.image || phone.images?.[0] || ''}" onerror="this.src='https://via.placeholder.com/300x380?text='+encodeURIComponent(q)">
+      <h1>${phone.name || q}</h1><p>${phone.brand || ''}</p>
+    </div><div style="padding:16px"><pre style="white-space:pre-wrap">${JSON.stringify(phone,null,2)}</pre></div></div>`;
+  }catch(e){
+    document.getElementById('result').innerHTML = '<p style="text-align:center">ما لقينا الجوال، جرب تكتب الاسم كامل</p>';
+  }
+}
+
+// التشغيل التلقائي عند فتح الصفحة
+if(d){
+  try{
+    const obj = parseOldData(decodeURIComponent(d));
+    autoLoadFromLink(obj);
+  }catch(e){
+    document.getElementById('result').innerHTML='<p style="text-align:center">الرابط تالف</p>';
+  }
+} else {
+  document.getElementById('result').innerHTML = `
+  <div class="card"><div style="padding:20px;text-align:center">
+  <h2>ابحث عن أي جوال في العالم</h2>
+  <p>اكتب اسم الجوال فوق، بيطلع لك صورته ومواصفاته كاملة</p>
+  <p style="color:#64748b;font-size:13px">مثال: iPhone 15 Pro - Samsung S24 Ultra - Vivo V27</p>
+  </div></div>`;
 }
 </script>
 </body>
