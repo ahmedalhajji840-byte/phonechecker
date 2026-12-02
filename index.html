@@ -41,7 +41,7 @@ async function searchPhone(){
     const j=await r.json();
     const arr=(j.data && j.data.phones) || [];
     if(!arr.length){document.getElementById('result').innerHTML='<p style="text-align:center">ما لقينا نتيجة، جرّب اسم ثاني</p>';return;}
-    document.getElementById('result').innerHTML='<div class="card"><h3>النتائج ('+arr.length+')</h3>'+arr.map(p=>'<div class="item" onclick="window.open(\'https://www.gsmarena.com/\'+p.slug+'\',\'_blank\')"><img src="'+p.image+'" onerror="this.style.display=\'none\'"><div><b>'+p.phone_name+'</b><br><small>اضغط لعرض المواصفات الكاملة</small></div></div>').join('')+'</div>';
+    document.getElementById('result').innerHTML='<div class="card"><h3>النتائج ('+arr.length+')</h3>'+arr.map(p=>'<div class="item" onclick="window.open(\'https://www.gsmarena.com/\'+p.slug+\',\'_blank\')"><img src="'+p.image+'" onerror="this.style.display=\'none\'"><div><b>'+p.phone_name+'</b><br><small>اضغط لعرض المواصفات الكاملة</small></div></div>').join('')+'</div>';
   }catch(e){document.getElementById('result').innerHTML='<p style="text-align:center">مشكلة في الاتصال، جرّب مرة ثانية</p>';}
 }
 document.getElementById('q').addEventListener('keypress',e=>{if(e.key==='Enter')searchPhone();});
