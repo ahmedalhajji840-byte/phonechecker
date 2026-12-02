@@ -1,13 +1,22 @@
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  const KEY = "f9f70e556ce30e22c00ae9a2b63de98241ff2c73";
-  const name = req.query.name || "Samsung";
-  try {
-    const url = `https://api.mobileapi.dev/devices/search/?name=${encodeURIComponent(name)}&limit=20&key=${KEY}`;
-    const r = await fetch(url);
-    const data = await r.json();
-    res.status(200).json(data);
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-}
+const phones=[
+["iPhone 17 Pro Max","Apple","12GB","256GB","48MP","4823mAh","https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-17-pro-max.jpg"],
+["iPhone 16 Pro Max","Apple","8GB","256GB","48MP","4685mAh","https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16-pro-max.jpg"],
+["iPhone 15","Apple","6GB","128GB","48MP","3349mAh","https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15.jpg"],
+["iPhone 14","Apple","6GB","128GB","12MP","3279mAh","https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-14.jpg"],
+["Galaxy S25 Ultra","Samsung","12GB","256GB","200MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s25-ultra.jpg"],
+["Galaxy S25","Samsung","12GB","128GB","50MP","4000mAh","https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s25.jpg"],
+["Galaxy S24 Ultra","Samsung","12GB","256GB","200MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s24-ultra.jpg"],
+["Galaxy A55","Samsung","8GB","128GB","50MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-a55.jpg"],
+["Galaxy A35","Samsung","8GB","128GB","50MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-a35.jpg"],
+["Galaxy A15","Samsung","6GB","128GB","50MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-a15.jpg"],
+["Xiaomi 14","Xiaomi","12GB","256GB","50MP","4610mAh","https://fdn2.gsmarena.com/vv/bigpic/xiaomi-14.jpg"],
+["Redmi Note 13 Pro","Xiaomi","8GB","256GB","200MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/xiaomi-redmi-note-13-pro.jpg"],
+["Redmi Note 13","Xiaomi","8GB","128GB","108MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/xiaomi-redmi-note-13.jpg"],
+["Vivo V30","Vivo","12GB","256GB","50MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/vivo-v30.jpg"],
+["Vivo Y28","Vivo","8GB","128GB","50MP","6000mAh","https://fdn2.gsmarena.com/vv/bigpic/vivo-y28.jpg"],
+["Oppo Reno 11","Oppo","8GB","256GB","50MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/oppo-reno11.jpg"],
+["Oppo A78","Oppo","8GB","128GB","50MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/oppo-a78.jpg"],
+["Realme 12 Pro","Realme","8GB","256GB","50MP","5000mAh","https://fdn2.gsmarena.com/vv/bigpic/realme-12-pro.jpg"],
+["Pixel 8 Pro","Google","12GB","128GB","50MP","5050mAh","https://fdn2.gsmarena.com/vv/bigpic/google-pixel-8-pro.jpg"],
+["Honor Magic 6","Honor","12GB","256GB","50MP","5600mAh","https://fdn2.gsmarena.com/vv/bigpic/honor-magic6.jpg"]
+];
