@@ -1,55 +1,73 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>موبايلي</title>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>موبايلي - Phone Checker</title>
 <style>
-*{box-sizing:border-box;font-family:system-ui} body{margin:0;background:#0f172a;color:#fff}
-header{padding:20px;text-align:center;background:#1e293b}
-.search{margin:20px auto;max-width:600px;display:flex;gap:10px;padding:0 15px}
-.search input{flex:1;padding:14px;border-radius:12px;border:none}
-.search button{padding:14px 20px;border:none;border-radius:12px;background:#2563eb;color:#fff;font-weight:bold}
-.brands{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.brands button{padding:8px 18px;border-radius:20px;border:1px solid #334155;background:transparent;color:#fff}
-.brands button.active{background:#2563eb}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:15px;padding:20px}
-.card{background:#1e293b;border-radius:16px;overflow:hidden}
-.card img{width:100%;height:200px;object-fit:cover;background:#fff} .card div{padding:12px}
-#status{text-align:center;color:#facc15;padding:10px}
-</style>
-</head>
-<body>
-<header><h1>📱 موبايلي</h1><p>مربوط بوسيط Vercel ✅</p></header>
-<div class="search"><input id="q" placeholder="ابحث Vivo, Samsung..."><button onclick="searchPhone()">بحث</button></div>
-<div class="brands">
-<button class="active" onclick="load('Samsung',this)">Samsung</button>
-<button onclick="load('Vivo',this)">Vivo</button>
-<button onclick="load('Apple',this)">Apple</button>
-<button onclick="load('Xiaomi',this)">Xiaomi</button>
+body{font-family:system-ui;background:#f6f7fb;margin:0;padding:16px}
+h1{text-align:center} .box{max-width:700px;margin:auto;background:#fff;padding:16px;border-radius:16px;box-shadow:0 4px 20px #0001}
+input{width:100%;padding:14px;font-size:18px;border:2px solid #ddd;border-radius:12px;box-sizing:border-box}
+.card{border:1px solid #eee;padding:12px;border-radius:12px;margin-top:12px}
+.card b{font-size:18px} .tag{background:#eef2ff;padding:4px 10px;border-radius:20px;font-size:13px}
+</style></head>
+<body><div class="box">
+<h1>📱 موبايلي</h1>
+<p style="text-align:center">ابحث عن أي جوال في العالم</p>
+<input id="s" placeholder="ابحث Samsung, iPhone, Vivo..." oninput="search()">
+<div id="res"></div>
 </div>
-<div id="status">جارِ التحميل...</div>
-<div class="grid" id="grid"></div>
 <script>
-async function load(brand, btn){
-  if(btn){document.querySelectorAll('.brands button').forEach(b=>b.classList.remove('active')); btn.classList.add('active');}
-  document.getElementById('status').innerText = "جارِ جلب " + brand + " من وسيط Vercel...";
-  try{
-    let res = await fetch(`/api/phones?name=${encodeURIComponent(brand)}`);
-    let data = await res.json();
-    let arr = [];
-    if(Array.isArray(data)) arr = data;
-    else for(let k in data){ if(Array.isArray(data[k])){ arr=data[k]; break; } }
-    document.getElementById('status').innerText = "تم ✅ " + arr.length + " جوال";
-    document.getElementById('grid').innerHTML = arr.map(p=>{
-      let name = p.name || p.device_name || "جوال";
-      let img = p.image || p.img || "https://via.placeholder.com/300x400?text=Phone";
-      let maker = p.manufacturer_name || p.manufacturer || brand;
-      return `<div class="card"><img src="${img}"><div><h3>${name}</h3><p>${maker}</p></div></div>`;
-    }).join('');
-  }catch(e){ document.getElementById('status').innerText = "خطأ: " + e.message; }
+const phones=[
+["iPhone 16 Pro Max","Apple","8GB","256GB","48MP","4441mAh"],
+["iPhone 16","Apple","8GB","128GB","48MP","3561mAh"],
+["iPhone 15","Apple","6GB","128GB","48MP","3349mAh"],
+["iPhone 14","Apple","6GB","128GB","12MP","3279mAh"],
+["Galaxy S25 Ultra","Samsung","12GB","256GB","200MP","5000mAh"],
+["Galaxy S25","Samsung","12GB","128GB","50MP","4000mAh"],
+["Galaxy S24 Ultra","Samsung","12GB","256GB","200MP","5000mAh"],
+["Galaxy S24","Samsung","8GB","128GB","50MP","4000mAh"],
+["Galaxy A55","Samsung","8GB","128GB","50MP","5000mAh"],
+["Galaxy A35","Samsung","8GB","128GB","50MP","5000mAh"],
+["Galaxy A15","Samsung","6GB","128GB","50MP","5000mAh"],
+["Galaxy Z Fold 6","Samsung","12GB","256GB","50MP","4400mAh"],
+["Galaxy Z Flip 6","Samsung","12GB","256GB","50MP","4000mAh"],
+["Redmi Note 13 Pro","Xiaomi","8GB","256GB","200MP","5000mAh"],
+["Redmi Note 13","Xiaomi","8GB","128GB","108MP","5000mAh"],
+["Xiaomi 14","Xiaomi","12GB","256GB","50MP","4610mAh"],
+["Xiaomi 14 Pro","Xiaomi","12GB","256GB","50MP","4880mAh"],
+["Poco X6 Pro","Xiaomi","12GB","256GB","64MP","5000mAh"],
+["Poco F6","Xiaomi","8GB","256GB","50MP","5000mAh"],
+["Vivo V30","Vivo","12GB","256GB","50MP","5000mAh"],
+["Vivo V29","Vivo","8GB","256GB","50MP","4600mAh"],
+["Vivo Y28","Vivo","8GB","128GB","50MP","6000mAh"],
+["Vivo X100","Vivo","12GB","256GB","50MP","5000mAh"],
+["Oppo Reno 11","Oppo","8GB","256GB","50MP","5000mAh"],
+["Oppo A78","Oppo","8GB","128GB","50MP","5000mAh"],
+["Oppo Find X7","Oppo","12GB","256GB","50MP","5000mAh"],
+["Realme 12 Pro","Realme","8GB","256GB","50MP","5000mAh"],
+["Realme C55","Realme","8GB","128GB","64MP","5000mAh"],
+["OnePlus 12","OnePlus","12GB","256GB","50MP","5400mAh"],
+["OnePlus 11","OnePlus","8GB","128GB","50MP","5000mAh"],
+["Pixel 8 Pro","Google","12GB","128GB","50MP","5050mAh"],
+["Pixel 8","Google","8GB","128GB","50MP","4575mAh"],
+["Pixel 7","Google","8GB","128GB","50MP","4355mAh"],
+["Honor Magic 6","Honor","12GB","256GB","50MP","5600mAh"],
+["Honor X8b","Honor","8GB","256GB","108MP","4500mAh"],
+["Huawei Pura 70","Huawei","12GB","256GB","50MP","4900mAh"],
+["Huawei Nova 12","Huawei","8GB","256GB","50MP","5000mAh"],
+["Infinix Note 40","Infinix","8GB","256GB","108MP","5000mAh"],
+["Infinix Hot 40","Infinix","8GB","128GB","50MP","5000mAh"],
+["Tecno Camon 30","Tecno","8GB","256GB","70MP","5000mAh"],
+["Tecno Spark 20","Tecno","8GB","128GB","50MP","5000mAh"],
+["Nokia G42","Nokia","6GB","128GB","50MP","5000mAh"],
+["Motorola G84","Motorola","12GB","256GB","50MP","5000mAh"],
+["Sony Xperia 1 VI","Sony","12GB","256GB","48MP","5000mAh"],
+["Nothing Phone 2","Nothing","12GB","256GB","50MP","4700mAh"]
+];
+function search(){
+let q=document.getElementById('s').value.toLowerCase();
+let f=phones.filter(p=>p[0].toLowerCase().includes(q)||p[1].toLowerCase().includes(q));
+if(!q) f=phones.slice(0,12);
+document.getElementById('res').innerHTML=f.map(p=>`<div class="card"><b>${p[0]}</b> <span class="tag">${p[1]}</span><br>الرام: ${p[2]} | التخزين: ${p[3]}<br>الكاميرا: ${p[4]} | البطارية: ${p[5]}</div>`).join('')||'<p>لا توجد نتائج</p>';
 }
-function searchPhone(){ let q=document.getElementById('q').value; if(q) load(q); }
-load('Samsung');
-</script>
-</body>
-</html>
+search();
+</script></body></html>
