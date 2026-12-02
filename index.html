@@ -114,10 +114,10 @@ async function autoLoadFromLink(obj){
   const searchName = (brand + ' ' + model).trim();
 
   // إذا ما فيه مفتاح، اعرض بيانات الجهاز نفسه على طول
-  if(API_KEY === "f9f70e556ce30e22c00ae9a2b63de98241ff2c73"){
-    renderFromOld(obj);
-    return;
-  }
+  if(!API_KEY || API_KEY === "PUT_YOUR_MOBILEAPI_KEY_HERE"){
+  renderFromOld(obj);
+  return;
+}
 
   document.getElementById('result').innerHTML = '<p style="text-align:center">جاري جلب مواصفات الجهاز...</p>';
 
