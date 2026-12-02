@@ -1,122 +1,56 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Phone Checker</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>موبايلي</title>
 <style>
-*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}
-body{margin:0;background:#0f172a;color:#fff;min-height:100vh}
-.top{padding:18px;text-align:center;position:sticky;top:0;background:#0f172a;z-index:20;padding-bottom:10px}
-.logo{font-size:22px;font-weight:900}.logo span{color:#22c55e}
-.sub{color:#94a3b8;font-size:13px}
-.search-wrap{margin:16px;position:relative;position:sticky;top:72px;z-index:20}
-.search-box{background:#1e293b;border-radius:16px;padding:12px;display:flex;gap:8px}
-.search-box input{flex:1;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:10px;padding:12px;outline:none}
-.search-box button{background:#22c55e;border:none;font-weight:800;border-radius:10px;padding:0 16px;cursor:pointer}
-.suggest{position:absolute;left:0;right:0;top:62px;background:#fff;color:#111;border-radius:14px;overflow:hidden;display:none;max-height:320px;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-.suggest div{padding:11px 14px;cursor:pointer;border-bottom:1px solid #f1f5f9;display:flex;gap:10px;align-items:center}
-.suggest div:hover{background:#dcfce7}
-.suggest img{width:35px;height:42px;object-fit:contain}
-.card{margin:0 16px 16px;background:#fff;color:#111;border-radius:20px;overflow:hidden}
-.hero{padding:18px;text-align:center;background:linear-gradient(135deg,#22c55e,#0ea5e9);color:#fff}
-.hero img{width:160px;height:190px;object-fit:contain;background:#fff;border-radius:16px;padding:8px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
-.item{background:#f1f5f9;border-radius:14px;padding:12px}.item small{color:#64748b;font-size:12px}.item b{display:block;margin-top:4px;font-size:14px;word-break:break-word}
-.list{padding:0 14px 14px;max-height:700px;overflow-y:auto}
-.list-item{display:flex;gap:10px;align-items:center;background:#f8fafc;border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;border:1px solid #e2e8f0}
-.list-item img{width:55px;height:65px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
-.spec-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
-.spec-row span:first-child{color:#64748b}.spec-row span:last-child{font-weight:700;text-align:left;max-width:60%}
+*{box-sizing:border-box;font-family:system-ui} body{margin:0;background:#0f172a;color:#fff}
+header{padding:20px;text-align:center;background:#1e293b}
+.search{margin:20px auto;max-width:600px;display:flex;gap:10px;padding:0 15px}
+.search input{flex:1;padding:14px;border-radius:12px;border:none}
+.search button{padding:14px 20px;border:none;border-radius:12px;background:#2563eb;color:#fff;font-weight:bold}
+.brands{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.brands button{padding:8px 18px;border-radius:20px;border:1px solid #334155;background:transparent;color:#fff}
+.brands button.active{background:#2563eb}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:15px;padding:20px}
+.card{background:#1e293b;border-radius:16px;overflow:hidden}
+.card img{width:100%;height:200px;object-fit:cover;background:#fff} .card div{padding:12px}
+#status{text-align:center;color:#facc15;padding:10px}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">Phone <span>Checker</span></div><div class="sub">بحث ذكي من MobileAPI.dev • آلاف الجوالات</div></div>
-<div class="search-wrap">
-  <div class="search-box"><input id="q" placeholder="ابحث... مثال: Samsung S24" autocomplete="off"><button onclick="searchPhone()">بحث</button></div>
-  <div class="suggest" id="suggest"></div>
+<header><h1>📱 موبايلي</h1><p>مربوط بوسيط Vercel ✅</p></header>
+<div class="search"><input id="q" placeholder="ابحث Vivo, Samsung..."><button onclick="searchPhone()">بحث</button></div>
+<div class="brands">
+<button class="active" onclick="load('Samsung',this)">Samsung</button>
+<button onclick="load('Vivo',this)">Vivo</button>
+<button onclick="load('Apple',this)">Apple</button>
+<button onclick="load('Xiaomi',this)">Xiaomi</button>
 </div>
-<div id="result"></div>
+<div id="status">جارِ التحميل...</div>
+<div class="grid" id="grid"></div>
 <script>
-const API_KEY = "demo"; // لو خلص الـ demo، روح mobileapi.dev وسجل مجاناً وحط مفتاحك هنا
-const BASE = "https://api.mobileapi.dev";
-const params = new URLSearchParams(location.search);
-const modelParam = params.get('model');
-const dParam = params.get('d');
-
-function parseOld(text){const o={};text.split('\n').forEach(l=>{const p=l.split(':');if(p.length<2)return;o[p[0].trim()]=p.slice(1).join(':').trim()});return o;}
-
-async function autocomplete(q){
-  if(q.length<2){document.getElementById('suggest').style.display='none';return;}
+async function load(brand, btn){
+  if(btn){document.querySelectorAll('.brands button').forEach(b=>b.classList.remove('active')); btn.classList.add('active');}
+  document.getElementById('status').innerText = "جارِ جلب " + brand + " من وسيط Vercel...";
   try{
-    const r = await fetch(`${BASE}/devices/autocomplete/?q=${encodeURIComponent(q)}&limit=8&key=${API_KEY}`);
-    const j = await r.json();
-    const arr = j.results || j.data || j.devices || j || [];
-    if(!arr.length){document.getElementById('suggest').style.display='none';return;}
-    document.getElementById('suggest').innerHTML = arr.map((x,i)=>{
-      const name = x.name || x.device_name || x.title || '';
-      const img = x.image || x.image_url || '';
-      return `<div onclick="pickSuggest('${name.replace(/'/g,'')}')"><img src="${img}" onerror="this.style.display='none'"><span>${name}</span></div>`;
+    // هنا نكلم الوسيط حقنا
+    let res = await fetch(`/api/phones?name=${encodeURIComponent(brand)}`);
+    let data = await res.json();
+    let arr = [];
+    if(Array.isArray(data)) arr = data;
+    else for(let k in data){ if(Array.isArray(data[k])){ arr=data[k]; break; } }
+    document.getElementById('status').innerText = "تم ✅ " + arr.length + " جوال";
+    document.getElementById('grid').innerHTML = arr.map(p=>{
+      let name = p.name || p.device_name || "جوال";
+      let img = p.image || p.img || "https://via.placeholder.com/300x400?text=Phone";
+      let maker = p.manufacturer_name || p.manufacturer || brand;
+      return `<div class="card"><img src="${img}"><div><h3>${name}</h3><p>${maker}</p></div></div>`;
     }).join('');
-    document.getElementById('suggest').style.display='block';
-  }catch(e){}
+  }catch(e){ document.getElementById('status').innerText = "خطأ: " + e.message; }
 }
-function pickSuggest(name){document.getElementById('q').value=name;document.getElementById('suggest').style.display='none';searchPhone();}
-
-async function searchPhone(){
-  const q = document.getElementById('q').value.trim();
-  if(!q) return alert('اكتب اسم الجوال');
-  document.getElementById('suggest').style.display='none';
-  document.getElementById('result').innerHTML='<p style="text-align:center">جاري البحث في كل الجوالات...</p>';
-  try{
-    const r = await fetch(`${BASE}/devices/search/?name=${encodeURIComponent(q)}&limit=50&key=${API_KEY}`);
-    const j = await r.json();
-    const arr = j.results || j.data || j.devices || [];
-    if(!arr.length){document.getElementById('result').innerHTML='<p style="text-align:center">ما لقينا الجوال، جرب تكتب الاسم كامل - مثال: Vivo V27</p>';return;}
-    if(arr.length===1){showDetail(arr[0]);return;}
-    window._list = arr;
-    document.getElementById('result').innerHTML=`<div class="card"><div style="padding:14px"><h3 style="margin:0">اختر الجوال (${arr.length} نتيجة) - انزل تحت واختار:</h3></div><div class="list">${arr.map((p,i)=>{
-      const name=p.name||p.device_name||''; const img=p.image||p.image_url||''; const brand=p.manufacturer||p.brand||'';
-      return `<div class="list-item" onclick="selectPhone(${i})"><img src="${img}" onerror="this.style.display='none'"><div><b>${name}</b><br><span>${brand}</span></div></div>`;
-    }).join('')}</div></div>`;
-    window.scrollTo({top:document.getElementById('result').offsetTop-80,behavior:'smooth'});
-  }catch(e){
-    document.getElementById('result').innerHTML='<p style="text-align:center">مشكلة في الاتصال بالسيرفر، جرب مرة ثانية</p>';
-  }
-}
-function selectPhone(i){showDetail(window._list[i]);window.scrollTo({top:0,behavior:'smooth'});}
-
-function showDetail(p, oldObj){
-  const name = p.name || p.device_name || 'غير معروف';
-  const brand = p.manufacturer || p.brand || '';
-  const img = p.image || p.image_url || '';
-  const s = p.specs || p.specifications || p || {};
-  const get = (k)=> s[k] || p[k] || '';
-  const specRows = [
-    ['المعالج', get('processor') || get('chipset') || get('soc')],
-    ['الرام', oldObj ? oldObj['الرام الكلية GB']+' GB' : (get('ram') || get('memory'))],
-    ['التخزين', oldObj ? oldObj['التخزين الكلي']+' GB' : get('storage')],
-    ['البطارية', get('battery') || get('battery_capacity')],
-    ['الكاميرا', get('camera') || get('main_camera')],
-    ['الشاشة', get('display') || get('screen')],
-    ['النظام', get('os')],
-    ['الشبكة', get('network')],
-    ['الحجم والوزن', get('dimensions') || get('weight')],
-    ['السعر', get('price')],
-    ['سنة الإصدار', get('year') || get('release_date')],
-  ];
-  document.getElementById('result').innerHTML=`<div class="card"><div class="hero"><img src="${img}" onerror="this.src='https://via.placeholder.com/300x380/22c55e/ffffff?text='+encodeURIComponent(name)"><h1>${name}</h1><p>${brand}</p></div><div class="grid">${specRows.slice(0,6).map(([k,v])=>`<div class="item"><small>${k}</small><b>${v||'غير معروف'}</b></div>`).join('')}</div><div style="padding:0 14px 14px"><h3>📋 كل المواصفات</h3>${specRows.map(([k,v])=>`<div class="spec-row"><span>${k}</span><span>${v||'—'}</span></div>`).join('')}${p.description?`<p style="font-size:13px;color:#475569">${p.description}</p>`:''}</div>${oldObj?`<div style="padding:0 14px 14px"><h3>📱 بيانات جهازك</h3><div style="background:#f8fafc;padding:12px;border-radius:12px;font-size:13px;white-space:pre-wrap">${Object.entries(oldObj).filter(([k])=>!k.includes('مسار')).map(([k,v])=>k+': '+v).join('\n')}</div></div>`:''}</div>`;
-}
-
-let timer;
-document.getElementById('q').addEventListener('input',e=>{clearTimeout(timer);timer=setTimeout(()=>autocomplete(e.target.value.trim()),300);});
-document.getElementById('q').addEventListener('keypress',e=>{if(e.key==='Enter')searchPhone();});
-document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap'))document.getElementById('suggest').style.display='none';});
-
-if(dParam){
-  try{const obj=parseOld(decodeURIComponent(dParam));document.getElementById('q').value=(obj['الشركة']||'')+' '+(obj['الموديل']||'');searchPhone();}catch(e){}
-}else if(modelParam){document.getElementById('q').value=modelParam;searchPhone();}
-else{document.getElementById('result').innerHTML='<div class="card"><div style="padding:20px;text-align:center"><h2>ابحث عن أي جوال</h2><p>اكتب حرفين بس، بيطلع لك اقتراحات على طول</p><p style="color:#64748b;font-size:13px">مثال: Samsung - Vivo V27 - iPhone 15</p></div></div>';}
+function searchPhone(){ let q=document.getElementById('q').value; if(q) load(q); }
+load('Samsung');
 </script>
 </body>
 </html>
