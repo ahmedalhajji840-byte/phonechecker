@@ -14,15 +14,15 @@ body{margin:0;background:#0f172a;color:#fff}
 .search-box button{background:#22c55e;border:none;font-weight:800;border-radius:10px;padding:0 18px;cursor:pointer}
 .chips{display:flex;gap:8px;justify-content:center;padding:0 16px 16px;flex-wrap:wrap}
 .chips button{background:#1e293b;color:#fff;border:1px solid #334155;padding:8px 16px;border-radius:20px;cursor:pointer}
-.chips button.active{background:#22c55e;color:#000}
 .card{margin:0 16px 16px;background:#fff;color:#111;border-radius:20px;padding:14px}
-.item{display:flex;gap:10px;align-items:center;background:#f8fafc;border-radius:12px;padding:10px;margin-bottom:8px}
+.item{display:flex;gap:10px;align-items:center;background:#f8fafc;border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}
 .item img{width:55px;height:65px;object-fit:contain}
+.item small{color:#64748b}
 </style>
 </head>
 <body>
-<div class="top"><div class="logo">📱 موبايلي <span>Phone Checker</span></div><div style="color:#94a3b8;font-size:13px">بحث مباشر - بدون وسيط</div></div>
-<div class="search-box"><input id="q" placeholder="ابحث Vivo, Samsung..."><button onclick="searchPhone()">بحث</button></div>
+<div class="top"><div class="logo">📱 موبايلي <span>Phone Checker</span></div><div style="color:#94a3b8;font-size:13px">بحث مباشر - مجاني بدون مفتاح</div></div>
+<div class="search-box"><input id="q" placeholder="ابحث Samsung, Vivo, Apple..."><button onclick="searchPhone()">بحث</button></div>
 <div class="chips">
 <button onclick="quick('Samsung')">Samsung</button>
 <button onclick="quick('Vivo')">Vivo</button>
@@ -31,19 +31,18 @@ body{margin:0;background:#0f172a;color:#fff}
 </div>
 <div id="result"></div>
 <script>
-const API_KEY="demo";
 function quick(v){document.getElementById('q').value=v;searchPhone();}
 async function searchPhone(){
   const q=document.getElementById('q').value.trim();
   if(!q) return;
   document.getElementById('result').innerHTML='<p style="text-align:center">جاري البحث...</p>';
   try{
-    const r=await fetch('https://api.mobileapi.dev/devices/search/?name='+encodeURIComponent(q)+'&limit=50&key='+API_KEY);
+    const r=await fetch('https://api-mobilespecs.azharimm.site/v2/search?query='+encodeURIComponent(q));
     const j=await r.json();
-    const arr=j.results||j.data||j.devices||[];
-    if(!arr.length){document.getElementById('result').innerHTML='<p style="text-align:center">ما لقينا نتيجة</p>';return;}
-    document.getElementById('result').innerHTML='<div class="card"><h3>النتائج ('+arr.length+')</h3>'+arr.map(p=>'<div class="item"><img src="'+(p.image||p.image_url||'')+'" onerror="this.style.display=\'none\'"><div><b>'+(p.name||p.device_name||'')+'</b><br>'+(p.manufacturer||p.brand||'')+'</div></div>').join('')+'</div>';
-  }catch(e){document.getElementById('result').innerHTML='<p style="text-align:center">مشكلة في الاتصال</p>';}
+    const arr=(j.data && j.data.phones) || [];
+    if(!arr.length){document.getElementById('result').innerHTML='<p style="text-align:center">ما لقينا نتيجة، جرّب اسم ثاني</p>';return;}
+    document.getElementById('result').innerHTML='<div class="card"><h3>النتائج ('+arr.length+')</h3>'+arr.map(p=>'<div class="item" onclick="window.open(\'https://www.gsmarena.com/\'+p.slug+'\',\'_blank\')"><img src="'+p.image+'" onerror="this.style.display=\'none\'"><div><b>'+p.phone_name+'</b><br><small>اضغط لعرض المواصفات الكاملة</small></div></div>').join('')+'</div>';
+  }catch(e){document.getElementById('result').innerHTML='<p style="text-align:center">مشكلة في الاتصال، جرّب مرة ثانية</p>';}
 }
 document.getElementById('q').addEventListener('keypress',e=>{if(e.key==='Enter')searchPhone();});
 </script>
