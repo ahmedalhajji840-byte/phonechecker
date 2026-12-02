@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>موبايلي - كل جوالات العالم</title>
+<title>موبايلي</title>
 <style>
 body{font-family:system-ui;background:#f6f7fb;margin:0;padding:16px}
 .box{max-width:750px;margin:auto;background:#fff;padding:16px;border-radius:16px}
 input{width:100%;padding:14px;font-size:18px;border:2px solid #ddd;border-radius:12px;box-sizing:border-box}
-.card{border:1px solid #eee;padding:12px;border-radius:12px;margin-top:12px}
+.card{border:1px solid #eee;padding:12px;border-radius:12px;margin-top:12px;text-align:center}
+.card img{width:180px;height:200px;object-fit:contain;background:#f9f9f9;border-radius:10px}
 .tag{background:#eef2ff;padding:4px 10px;border-radius:20px;font-size:13px}
 button{padding:8px 14px;margin:4px;border:0;border-radius:20px;background:#eee}
 </style></head>
@@ -21,7 +22,6 @@ button{padding:8px 14px;margin:4px;border:0;border-radius:20px;background:#eee}
 <button onclick="filter('Xiaomi')">Xiaomi</button>
 <button onclick="filter('Vivo')">Vivo</button>
 <button onclick="filter('Oppo')">Oppo</button>
-<button onclick="filter('Huawei')">Huawei</button>
 </div>
 <div id="res"></div>
 </div>
@@ -33,7 +33,7 @@ let q=document.getElementById('s').value.toLowerCase();
 let f=phones.filter(p=>p[0].toLowerCase().includes(q)||p[1].toLowerCase().includes(q));
 if(!q) f=phones.slice(0,20);
 document.getElementById('count').innerText=phones.length;
-document.getElementById('res').innerHTML=f.map(p=>`<div class="card"><b>${p[0]}</b> <span class="tag">${p[1]}</span><br>الرام: ${p[2]} | التخزين: ${p[3]}<br>الكاميرا: ${p[4]} | البطارية: ${p[5]}</div>`).join('')||'<p>لا توجد نتائج</p>';
+document.getElementById('res').innerHTML=f.map(p=>`<div class="card"><img src="${p[6]}" onerror="this.src='https://via.placeholder.com/180x200?text=${encodeURIComponent(p[0])}'"><br><b>${p[0]}</b> <span class="tag">${p[1]}</span><br>الرام: ${p[2]} | التخزين: ${p[3]}<br>الكاميرا: ${p[4]} | البطارية: ${p[5]}</div>`).join('')||'<p>لا توجد نتائج</p>';
 }
 search();
 </script></body></html>
