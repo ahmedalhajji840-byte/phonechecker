@@ -13,10 +13,10 @@ body{margin:0;background:#0f172a;color:#fff;min-height:100vh}
 .sub{color:#94a3b8;font-size:13px;margin-top:4px}
 .search-box{margin:16px;background:#1e293b;border-radius:16px;padding:12px;display:flex;gap:8px}
 .search-box input{flex:1;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:10px;padding:12px;outline:none}
-.search-box button{background:#22c55e;border:none;color:#000;font-weight:800;border-radius:10px;padding:0 16px}
+.search-box button{background:#22c55e;border:none;color:#000;font-weight:800;border-radius:10px;padding:0 16px;cursor:pointer}
 .card{margin:0 16px 16px;background:#fff;color:#111;border-radius:20px;overflow:hidden}
 .hero{padding:18px;text-align:center;background:linear-gradient(135deg,#22c55e,#0ea5e9);color:#fff}
-.hero img{width:120px;height:150px;object-fit:contain;background:#fff;border-radius:16px;padding:8px}
+.hero img{width:140px;height:170px;object-fit:contain;background:#fff;border-radius:16px;padding:8px}
 .hero h1{margin:10px 0 2px;font-size:22px}
 .hero p{margin:0;opacity:.9;font-size:14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
@@ -31,6 +31,11 @@ body{margin:0;background:#0f172a;color:#fff;min-height:100vh}
 .badge{display:inline-block;background:#dcfce7;color:#166534;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
 .footer{text-align:center;color:#94a3b8;font-size:12px;padding:0 16px 20px}
 .btn{display:block;margin:0 16px 12px;background:#22c55e;color:#000;text-align:center;padding:13px;border-radius:14px;font-weight:800;text-decoration:none}
+.list{padding:0 14px 14px}
+.list-item{display:flex;gap:10px;align-items:center;background:#f8fafc;border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}
+.list-item img{width:50px;height:60px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
+.list-item b{font-size:15px}
+.list-item span{color:#64748b;font-size:12px}
 </style>
 </head>
 <body>
@@ -50,13 +55,11 @@ body{margin:0;background:#0f172a;color:#fff;min-height:100vh}
 <div class="footer">Phone Checker • يتم الفحص على جهازك فقط • لا يتم حفظ بياناتك</div>
 
 <script>
-
-const API_KEY = "f9f70e556ce30e22c00ae9a2b63de98241ff2c73"
-// روح mobileapi.dev وسجل حساب مجاني وخد المفتاح وحطه هنا
-
 const params = new URLSearchParams(location.search);
 const d = params.get('d');
-  function parseOldData(text){
+const modelParam = params.get('model');
+
+function parseOldData(text){
   const obj = {};
   text.split('\n').forEach(line=>{
     const parts = line.split(':');
@@ -68,7 +71,6 @@ const d = params.get('d');
   return obj;
 }
 
-// عرض بيانات الجهاز نفسه - بدون API
 function renderFromOld(obj){
   const brand = obj['الشركة'] || obj['البراند'] || 'vivo';
   const model = obj['الموديل'] || obj['الجهاز'] || 'V2205';
@@ -79,7 +81,6 @@ function renderFromOld(obj){
   const battery = obj['نسبة البطارية'] || '38%';
   const screen = (obj['عرض الشاشة px']||'1080') + ' x ' + (obj['طول الشاشة px']||'2226');
   const img = `https://via.placeholder.com/300x380/22c55e/ffffff?text=${encodeURIComponent(brand+' '+model)}`;
-
   document.getElementById('result').innerHTML = `
   <div class="card">
     <div class="hero">
@@ -106,82 +107,123 @@ function renderFromOld(obj){
   <a class="btn" href="https://play.google.com/store/apps/details?id=com.ex.ahmed">تحميل تطبيق Phone Checker</a>
   `;
 }
-  
-// يتعرف على الجهاز من الرابط ويجيب مواصفاته تلقائي من API
-async function autoLoadFromLink(obj){
-  const model = obj['الموديل'] || obj['الجهاز'] || '';
-  const brand = obj['الشركة'] || obj['البراند'] || '';
-  const searchName = (brand + ' ' + model).trim();
 
-  // إذا ما فيه مفتاح، اعرض بيانات الجهاز نفسه على طول
-  if(!API_KEY || API_KEY === "PUT_YOUR_MOBILEAPI_KEY_HERE"){
-  renderFromOld(obj);
-  return;
+// جلب تفاصيل الجوال من API المجاني بدون مفتاح
+async function getPhoneDetail(slug){
+  const res = await fetch(`https://api-mobilespecs.azharimm.site/v2/${slug}`);
+  const data = await res.json();
+  return data.data;
 }
 
-  document.getElementById('result').innerHTML = '<p style="text-align:center">جاري جلب مواصفات الجهاز...</p>';
+function specFind(specs, keywords){
+  for(const s of specs || []){
+    for(const sp of s.specifications || []){
+      const title = (sp.title || '').toLowerCase();
+      for(const k of keywords){
+        if(title.includes(k)) return sp.specs?.map(x=>x.key + ': ' + x.val).join(' | ');
+      }
+    }
+  }
+  return '';
+}
 
+async function showPhone(phone, oldObj){
+  document.getElementById('result').innerHTML = '<p style="text-align:center">جاري جلب مواصفات الجهاز...</p>';
   try{
-    const res = await fetch(`https://api.mobileapi.dev/v1/search?query=${encodeURIComponent(searchName)}`, {
-      headers:{'Authorization':'Bearer '+API_KEY}
-    });
-    const data = await res.json();
-    const phone = data.data?.[0] || data[0];
-    if(!phone){ renderFromOld(obj); return; }
+    const detail = await getPhoneDetail(phone.slug);
+    const specs = detail.specifications || [];
+    const phoneName = detail.phone_name || phone.phone_name;
+    const brand = detail.brand || '';
+    const img = detail.phone_images?.[0] || phone.image || '';
+    const network = specFind(specs, ['network']);
+    const display = specFind(specs, ['display']);
+    const platform = specFind(specs, ['platform']);
+    const memory = specFind(specs, ['memory']);
+    const camera = specFind(specs, ['main camera']);
+    const battery = specFind(specs, ['battery']);
 
     document.getElementById('result').innerHTML = `
     <div class="card">
       <div class="hero">
-        <img src="${phone.image || phone.images?.[0] || ''}" onerror="this.src='https://via.placeholder.com/300x380?text='+encodeURIComponent(searchName)">
-        <h1>${phone.name || searchName}</h1>
-        <p>${phone.brand || brand} • ${phone.release_date || ''}</p>
+        <img src="${img}" onerror="this.src='https://via.placeholder.com/300x380?text='+encodeURIComponent(phoneName)">
+        <h1>${phoneName}</h1>
+        <p>${brand} • ${detail.release_date || ''}</p>
         <span class="badge">✓ تم الفحص بنجاح</span>
       </div>
       <div class="grid">
-        <div class="item"><small>الرام - من الفحص</small><b>${obj['الرام الكلية GB'] || phone.ram || 'غير معروف'} GB</b></div>
-        <div class="item"><small>التخزين - من الفحص</small><b>${obj['التخزين الكلي'] || phone.storage || 'غير معروف'} GB</b></div>
-        <div class="item"><small>المعالج</small><b>${phone.chipset || obj['المعالج SOC'] || ''}</b></div>
-        <div class="item"><small>البطارية الأصلية</small><b>${phone.battery || ''} mAh</b></div>
-        <div class="item"><small>الكاميرا</small><b>${phone.camera || phone.main_camera || 'غير معروف'}</b></div>
-        <div class="item"><small>الشاشة</small><b>${phone.display || ''}</b></div>
-        <div class="item"><small>الأندرويد في جهازك</small><b>Android ${obj['إصدار الأندرويد'] || ''}</b></div>
-        <div class="item"><small>بطارية جهازك الآن</small><b>${obj['نسبة البطارية'] || ''}</b></div>
+        <div class="item"><small>الرام - من الفحص</small><b>${oldObj ? (oldObj['الرام الكلية GB'] || 'غير معروف') + ' GB' : memory || 'غير معروف'}</b></div>
+        <div class="item"><small>التخزين - من الفحص</small><b>${oldObj ? (oldObj['التخزين الكلي'] || 'غير معروف') + ' GB' : memory || 'غير معروف'}</b></div>
+        <div class="item"><small>المعالج</small><b>${platform || oldObj?.['المعالج SOC'] || ''}</b></div>
+        <div class="item"><small>البطارية الأصلية</small><b>${battery || ''}</b></div>
+        <div class="item"><small>الكاميرا</small><b>${camera || 'غير معروف'}</b></div>
+        <div class="item"><small>الشاشة</small><b>${display || ''}</b></div>
+        <div class="item"><small>الشبكة</small><b>${network || ''}</b></div>
+        <div class="item"><small>بطارية جهازك الآن</small><b>${oldObj?.['نسبة البطارية'] || ''}</b></div>
       </div>
-      <div class="details">
-        <details><summary>عرض كل التفاصيل التقنية</summary><pre>${Object.entries(obj).filter(([k])=>!k.includes('مسار') && !k.includes('البصمة') && !k.includes('المستخدم')).map(([k,v])=>k+': '+v).join('\n')}</pre></details>
-      </div>
+      ${oldObj ? `<div class="details"><details><summary>عرض بيانات جهازك من التطبيق</summary><pre>${Object.entries(oldObj).filter(([k])=>!k.includes('مسار') && !k.includes('البصمة') && !k.includes('المستخدم')).map(([k,v])=>k+': '+v).join('\n')}</pre></details></div>` : ''}
     </div>
     <a class="btn" href="https://play.google.com/store/apps/details?id=com.ex.ahmed">تحميل تطبيق Phone Checker</a>
     `;
   }catch(e){
+    if(oldObj) renderFromOld(oldObj);
+    else document.getElementById('result').innerHTML = '<p style="text-align:center">صار خطأ في جلب التفاصيل، جرب مرة ثانية</p>';
+  }
+}
+
+// يتعرف على الجهاز من الرابط ويجيب مواصفاته تلقائي
+async function autoLoadFromLink(obj){
+  const model = obj['الموديل'] || obj['الجهاز'] || '';
+  const brand = obj['الشركة'] || obj['البراند'] || '';
+  const searchName = (brand + ' ' + model).trim();
+  document.getElementById('result').innerHTML = '<p style="text-align:center">جاري جلب مواصفات الجهاز...</p>';
+  try{
+    const res = await fetch(`https://api-mobilespecs.azharimm.site/v2/search?query=${encodeURIComponent(searchName)}`);
+    const data = await res.json();
+    const phone = data.data?.phones?.[0];
+    if(!phone){ renderFromOld(obj); return; }
+    await showPhone(phone, obj);
+  }catch(e){
     renderFromOld(obj);
   }
 }
-// البحث اليدوي - لما أحد يدخل الموقع بدون رابط
+
+// البحث اليدوي
 async function searchPhone(){
   const q = document.getElementById('q').value.trim();
   if(!q) return alert('اكتب اسم الجوال أولاً');
   document.getElementById('result').innerHTML = '<p style="text-align:center">جاري البحث...</p>';
-  if(API_KEY === "PUT_YOUR_MOBILEAPI_KEY_HERE"){
-    document.getElementById('result').innerHTML = `
-    <div class="card"><div class="hero"><h1>${q}</h1><p>ضع مفتاح API لعرض المواصفات الحقيقية + الصورة</p></div>
-    <div style="padding:16px">1. ادخل mobileapi.dev<br>2. سجل حساب مجاني<br>3. انسخ المفتاح وحطه في السطر: const API_KEY = "..."<br>4. ارفع الملف مرة ثانية</div></div>`;
-    return;
-  }
   try{
-    const res = await fetch(`https://api.mobileapi.dev/v1/search?query=${encodeURIComponent(q)}`, {headers:{'Authorization':'Bearer '+API_KEY}});
+    const res = await fetch(`https://api-mobilespecs.azharimm.site/v2/search?query=${encodeURIComponent(q)}`);
     const data = await res.json();
-    const phone = data.data?.[0] || data[0];
-    if(!phone) throw new Error('not found');
+    const phones = data.data?.phones || [];
+    if(!phones.length) throw new Error('not found');
+    if(phones.length === 1){
+      await showPhone(phones[0], null);
+      return;
+    }
+    // لو فيه أكثر من نتيجة، اعرض قائمة يختار منها
     document.getElementById('result').innerHTML = `
-    <div class="card"><div class="hero">
-      <img src="${phone.image || phone.images?.[0] || ''}" onerror="this.src='https://via.placeholder.com/300x380?text='+encodeURIComponent(q)">
-      <h1>${phone.name || q}</h1><p>${phone.brand || ''}</p>
-    </div><div style="padding:16px"><pre style="white-space:pre-wrap">${JSON.stringify(phone,null,2)}</pre></div></div>`;
+    <div class="card"><div style="padding:14px"><h3 style="margin:0 0 10px">اختر الجوال:</h3></div>
+    <div class="list">${phones.slice(0,10).map((p,i)=>`
+      <div class="list-item" onclick="selectPhone(${i})">
+        <img src="${p.image || ''}" onerror="this.style.display='none'">
+        <div><b>${p.phone_name}</b><br><span>${p.brand || ''}</span></div>
+      </div>`).join('')}
+    </div></div>`;
+    window._phones = phones;
   }catch(e){
-    document.getElementById('result').innerHTML = '<p style="text-align:center">ما لقينا الجوال، جرب تكتب الاسم كامل</p>';
+    document.getElementById('result').innerHTML = '<p style="text-align:center">ما لقينا الجوال، جرب تكتب الاسم كامل - مثال: Vivo V27</p>';
   }
 }
+
+async function selectPhone(i){
+  const phone = window._phones[i];
+  if(phone) await showPhone(phone, null);
+}
+
+document.getElementById('q').addEventListener('keypress', function(e){
+  if(e.key === 'Enter') searchPhone();
+});
 
 // التشغيل التلقائي عند فتح الصفحة
 if(d){
@@ -191,6 +233,9 @@ if(d){
   }catch(e){
     document.getElementById('result').innerHTML='<p style="text-align:center">الرابط تالف</p>';
   }
+} else if(modelParam){
+  document.getElementById('q').value = modelParam;
+  searchPhone();
 } else {
   document.getElementById('result').innerHTML = `
   <div class="card"><div style="padding:20px;text-align:center">
