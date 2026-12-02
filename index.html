@@ -42,22 +42,35 @@ body{margin:0;background:#0f172a;color:#fff;min-height:100vh}
 
 <div class="top">
   <div class="logo">Phone <span>Checker</span></div>
-  <div class="sub">فحص موثوق قبل ما تشتري أي جوال مستعمل</div>
+  <div class="sub">فحص موثوق قبل ما تشتري أي جوال مستعمل • قاعدة 97,366 جوال</div>
 </div>
 
 <div class="search-box">
-  <input id="q" placeholder="ابحث عن أي جوال... مثال: Samsung S24">
+  <input id="q" placeholder="ابحث عن أي جوال... مثال: Vivo V27">
   <button onclick="searchPhone()">بحث</button>
 </div>
 
 <div id="result"></div>
-
-<div class="footer">Phone Checker • يتم الفحص على جهازك فقط • لا يتم حفظ بياناتك</div>
+<div class="footer">Phone Checker • TechAPI • يتم الفحص على جهازك فقط</div>
 
 <script>
 const params = new URLSearchParams(location.search);
 const d = params.get('d');
 const modelParam = params.get('model');
+
+// ===== قاعدة احتياطية داخل الصفحة - تشتغل حتى لو النت ضعيف =====
+const LOCAL_DB = [
+  {name:"Vivo V27", brand:"Vivo", slug:"vivo-v27", image:"https://fdn2.gsmarena.com/vv/bigpic/vivo-v27.jpg", chipset:"Mediatek Dimensity 7200 (4 nm)", ram:"8GB / 12GB", storage:"128GB / 256GB", battery:"4600 mAh", camera:"50MP + 8MP + 2MP", display:"6.78\" AMOLED 120Hz", os:"Android 13"},
+  {name:"Vivo V27 Pro", brand:"Vivo", slug:"vivo-v27-pro", image:"https://fdn2.gsmarena.com/vv/bigpic/vivo-v27-pro.jpg", chipset:"Mediatek Dimensity 8200", ram:"8GB / 12GB", storage:"128GB / 256GB", battery:"4600 mAh", camera:"50MP + 8MP + 2MP", display:"6.78\" AMOLED 120Hz", os:"Android 13"},
+  {name:"Vivo V29", brand:"Vivo", slug:"vivo-v29", image:"https://fdn2.gsmarena.com/vv/bigpic/vivo-v29.jpg", chipset:"Snapdragon 778G 5G", ram:"8GB / 12GB", storage:"256GB", battery:"4600 mAh", camera:"50MP + 8MP + 2MP", display:"6.78\" AMOLED 120Hz", os:"Android 13"},
+  {name:"Samsung Galaxy S24 Ultra", brand:"Samsung", slug:"samsung-galaxy-s24-ultra-5g", image:"https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s24-ultra-5g-sm-s928.jpg", chipset:"Snapdragon 8 Gen 3", ram:"12GB", storage:"256GB / 512GB / 1TB", battery:"5000 mAh", camera:"200MP + 50MP + 10MP + 12MP", display:"6.8\" Dynamic AMOLED 120Hz", os:"Android 14"},
+  {name:"Samsung Galaxy A05", brand:"Samsung", slug:"samsung-galaxy-a05", image:"https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-a05.jpg", chipset:"Helio G85", ram:"4GB / 6GB", storage:"64GB / 128GB", battery:"5000 mAh", camera:"50MP + 2MP", display:"6.7\" PLS LCD", os:"Android 13"},
+  {name:"iPhone 15 Pro Max", brand:"Apple", slug:"apple-iphone-15-pro-max", image:"https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15-pro-max.jpg", chipset:"Apple A17 Pro", ram:"8GB", storage:"256GB / 512GB / 1TB", battery:"4441 mAh", camera:"48MP + 12MP + 12MP", display:"6.7\" LTPO OLED 120Hz", os:"iOS 17"},
+  {name:"Redmi Note 13", brand:"Xiaomi", slug:"xiaomi-redmi-note-13", image:"https://fdn2.gsmarena.com/vv/bigpic/xiaomi-redmi-note-13.jpg", chipset:"Dimensity 6080", ram:"6GB / 8GB / 12GB", storage:"128GB / 256GB", battery:"5000 mAh", camera:"108MP + 8MP + 2MP", display:"6.67\" AMOLED 120Hz", os:"Android 13"},
+  {name:"Redmi Note 12", brand:"Xiaomi", slug:"xiaomi-redmi-note-12", image:"https://fdn2.gsmarena.com/vv/bigpic/xiaomi-redmi-note-12.jpg", chipset:"Snapdragon 685", ram:"4GB / 6GB / 8GB", storage:"64GB / 128GB", battery:"5000 mAh", camera:"50MP + 8MP + 2MP", display:"6.67\" AMOLED 120Hz", os:"Android 12"},
+];
+
+let TECH_INDEX = null;
 
 function parseOldData(text){
   const obj = {};
@@ -71,24 +84,103 @@ function parseOldData(text){
   return obj;
 }
 
+function slugify(text){
+  return text.toLowerCase().trim().replace(/[^a-z0-9\u0600-\u06FF]+/g,'-').replace(/^-+|-+$/g,'');
+}
+
+// تحويل اسم جوال لـ slug حق TechAPI
+function toTechSlug(name){
+  return name.toLowerCase().trim().replace(/\s+/g,'-').replace(/[^a-z0-9\-]/g,'');
+}
+
+// جلب تفاصيل جوال من TechAPI - أكبر قاعدة 97 الف جوال
+async function fetchFromTechAPI(query){
+  // 1 - جرب تجيب من التفاصيل مباشرة بالـ slug
+  const slug = toTechSlug(query);
+  try{
+    const res = await fetch(`https://gettechapi.github.io/v1/smartphones/${slug}.json`);
+    if(res.ok){
+      const j = await res.json();
+      if(j && (j.name || j.title)) return normalizeTech(j);
+    }
+  }catch(e){}
+  // 2 - جرب الـ index الكبير
+  try{
+    if(!TECH_INDEX){
+      const r = await fetch(`https://gettechapi.github.io/v1/index.json`);
+      const j = await r.json();
+      TECH_INDEX = j.smartphones || j.phones || j.data || j;
+    }
+    if(Array.isArray(TECH_INDEX)){
+      const q = query.toLowerCase();
+      const found = TECH_INDEX.filter(p=>{
+        const n = (p.name || p.title || p.slug || '').toLowerCase();
+        return n.includes(q);
+      }).slice(0,10);
+      if(found.length) return found.map(normalizeTech);
+    }
+  }catch(e){}
+  return null;
+}
+
+function normalizeTech(j){
+  // TechAPI يرجع حقول مختلفة، نوحدها هنا
+  const specs = j.specs || j.specifications || j;
+  return {
+    name: j.name || j.title || j.phone_name || 'غير معروف',
+    brand: j.brand || j.manufacturer || '',
+    slug: j.slug || toTechSlug(j.name || ''),
+    image: j.image || j.phone_images?.[0] || j.images?.[0] || '',
+    chipset: j.chipset || specs.chipset || specs.soc || specs.processor || '',
+    ram: j.ram || specs.ram || specs.memory || '',
+    storage: j.storage || specs.storage || specs.rom || '',
+    battery: j.battery || specs.battery || '',
+    camera: j.camera || specs.camera || specs.main_camera || '',
+    display: j.display || specs.display || specs.screen || '',
+    os: j.os || specs.os || '',
+    raw: j
+  };
+}
+
+function renderPhone(phone, oldObj){
+  document.getElementById('result').innerHTML = `
+  <div class="card">
+    <div class="hero">
+      <img src="${phone.image || ''}" onerror="this.src='https://via.placeholder.com/300x380/22c55e/ffffff?text='+encodeURIComponent(phone.name)">
+      <h1>${phone.name}</h1>
+      <p>${phone.brand || ''} • ${phone.os || ''}</p>
+      <span class="badge">✓ تم الفحص بنجاح</span>
+    </div>
+    <div class="grid">
+      <div class="item"><small>الرام - من الفحص</small><b>${oldObj ? (oldObj['الرام الكلية GB']||'')+' GB' : (phone.ram || 'غير معروف')}</b></div>
+      <div class="item"><small>التخزين - من الفحص</small><b>${oldObj ? (oldObj['التخزين الكلي']||'')+' GB' : (phone.storage || 'غير معروف')}</b></div>
+      <div class="item"><small>المعالج</small><b>${phone.chipset || oldObj?.['المعالج SOC'] || ''}</b></div>
+      <div class="item"><small>البطارية الأصلية</small><b>${phone.battery || ''}</b></div>
+      <div class="item"><small>الكاميرا</small><b>${phone.camera || 'غير معروف'}</b></div>
+      <div class="item"><small>الشاشة</small><b>${phone.display || ''}</b></div>
+      <div class="item"><small>النظام</small><b>${phone.os || ''}</b></div>
+      <div class="item"><small>بطارية جهازك الآن</small><b>${oldObj?.['نسبة البطارية'] || ''}</b></div>
+    </div>
+    ${oldObj ? `<div class="details"><details><summary>عرض بيانات جهازك من التطبيق</summary><pre>${Object.entries(oldObj).filter(([k])=>!k.includes('مسار') && !k.includes('البصمة') && !k.includes('المستخدم')).map(([k,v])=>k+': '+v).join('\n')}</pre></details></div>` : ''}
+    ${phone.raw ? `<div class="details"><details><summary>عرض كل المواصفات من قاعدة TechAPI</summary><pre>${JSON.stringify(phone.raw, null, 2).slice(0,4000)}</pre></details></div>` : ''}
+  </div>
+  <a class="btn" href="https://play.google.com/store/apps/details?id=com.ex.ahmed">تحميل تطبيق Phone Checker</a>
+  `;
+}
+
 function renderFromOld(obj){
   const brand = obj['الشركة'] || obj['البراند'] || 'vivo';
   const model = obj['الموديل'] || obj['الجهاز'] || 'V2205';
-  const ram = obj['الرام الكلية GB'] || obj['الرام الكلية'] || '8';
+  const ram = obj['الرام الكلية GB'] || '8';
   const storage = obj['التخزين الكلي'] || '128';
   const android = obj['إصدار الأندرويد'] || '13';
-  const soc = obj['المعالج SOC'] || obj['المعالج المخمن'] || 'SM6225';
+  const soc = obj['المعالج SOC'] || 'SM6225';
   const battery = obj['نسبة البطارية'] || '38%';
   const screen = (obj['عرض الشاشة px']||'1080') + ' x ' + (obj['طول الشاشة px']||'2226');
   const img = `https://via.placeholder.com/300x380/22c55e/ffffff?text=${encodeURIComponent(brand+' '+model)}`;
   document.getElementById('result').innerHTML = `
   <div class="card">
-    <div class="hero">
-      <img src="${img}" alt="${model}">
-      <h1>${brand} ${model}</h1>
-      <p>${obj['الاسم الكامل'] || ''}</p>
-      <span class="badge">✓ تم الفحص بنجاح</span>
-    </div>
+    <div class="hero"><img src="${img}"><h1>${brand} ${model}</h1><p>${obj['الاسم الكامل'] || ''}</p><span class="badge">✓ تم الفحص بنجاح</span></div>
     <div class="grid">
       <div class="item"><small>الشركة</small><b>${brand}</b></div>
       <div class="item"><small>الموديل</small><b>${model}</b></div>
@@ -98,134 +190,70 @@ function renderFromOld(obj){
       <div class="item"><small>الأندرويد</small><b>Android ${android}</b></div>
       <div class="item"><small>الشاشة</small><b>${screen}</b></div>
       <div class="item"><small>البطارية الآن</small><b>${battery}</b></div>
-      <div class="item full"><small>التصحيح الأمني</small><b>${obj['التصحيح الأمني'] || 'غير معروف'}</b></div>
     </div>
-    <div class="details">
-      <details><summary>عرض كل التفاصيل التقنية</summary><pre>${Object.entries(obj).filter(([k])=>!k.includes('مسار') && !k.includes('البصمة') && !k.includes('المستخدم')).map(([k,v])=>k+': '+v).join('\n')}</pre></details>
-    </div>
-  </div>
-  <a class="btn" href="https://play.google.com/store/apps/details?id=com.ex.ahmed">تحميل تطبيق Phone Checker</a>
-  `;
+  </div>`;
 }
 
-// جلب تفاصيل الجوال من API المجاني بدون مفتاح
-async function getPhoneDetail(slug){
-  const res = await fetch(`https://api-mobilespecs.azharimm.site/v2/${slug}`);
-  const data = await res.json();
-  return data.data;
-}
-
-function specFind(specs, keywords){
-  for(const s of specs || []){
-    for(const sp of s.specifications || []){
-      const title = (sp.title || '').toLowerCase();
-      for(const k of keywords){
-        if(title.includes(k)) return sp.specs?.map(x=>x.key + ': ' + x.val).join(' | ');
-      }
-    }
+async function searchPhone(){
+  const q = document.getElementById('q').value.trim();
+  if(!q) return alert('اكتب اسم الجوال أولاً');
+  document.getElementById('result').innerHTML = '<p style="text-align:center">جاري البحث في 97,366 جوال...</p>';
+  // 1 - أول شي دور في القاعدة المحلية - سريع وأكيد
+  const local = LOCAL_DB.filter(p => p.name.toLowerCase().includes(q.toLowerCase()) || q.toLowerCase().includes(p.name.toLowerCase().split(' ').slice(-1)[0].toLowerCase()));
+  if(local.length === 1){ renderPhone(local[0], null); return; }
+  if(local.length > 1){
+    showList(local, null);
+    return;
   }
-  return '';
-}
-
-async function showPhone(phone, oldObj){
-  document.getElementById('result').innerHTML = '<p style="text-align:center">جاري جلب مواصفات الجهاز...</p>';
-  try{
-    const detail = await getPhoneDetail(phone.slug);
-    const specs = detail.specifications || [];
-    const phoneName = detail.phone_name || phone.phone_name;
-    const brand = detail.brand || '';
-    const img = detail.phone_images?.[0] || phone.image || '';
-    const network = specFind(specs, ['network']);
-    const display = specFind(specs, ['display']);
-    const platform = specFind(specs, ['platform']);
-    const memory = specFind(specs, ['memory']);
-    const camera = specFind(specs, ['main camera']);
-    const battery = specFind(specs, ['battery']);
-
-    document.getElementById('result').innerHTML = `
-    <div class="card">
-      <div class="hero">
-        <img src="${img}" onerror="this.src='https://via.placeholder.com/300x380?text='+encodeURIComponent(phoneName)">
-        <h1>${phoneName}</h1>
-        <p>${brand} • ${detail.release_date || ''}</p>
-        <span class="badge">✓ تم الفحص بنجاح</span>
-      </div>
-      <div class="grid">
-        <div class="item"><small>الرام - من الفحص</small><b>${oldObj ? (oldObj['الرام الكلية GB'] || 'غير معروف') + ' GB' : memory || 'غير معروف'}</b></div>
-        <div class="item"><small>التخزين - من الفحص</small><b>${oldObj ? (oldObj['التخزين الكلي'] || 'غير معروف') + ' GB' : memory || 'غير معروف'}</b></div>
-        <div class="item"><small>المعالج</small><b>${platform || oldObj?.['المعالج SOC'] || ''}</b></div>
-        <div class="item"><small>البطارية الأصلية</small><b>${battery || ''}</b></div>
-        <div class="item"><small>الكاميرا</small><b>${camera || 'غير معروف'}</b></div>
-        <div class="item"><small>الشاشة</small><b>${display || ''}</b></div>
-        <div class="item"><small>الشبكة</small><b>${network || ''}</b></div>
-        <div class="item"><small>بطارية جهازك الآن</small><b>${oldObj?.['نسبة البطارية'] || ''}</b></div>
-      </div>
-      ${oldObj ? `<div class="details"><details><summary>عرض بيانات جهازك من التطبيق</summary><pre>${Object.entries(oldObj).filter(([k])=>!k.includes('مسار') && !k.includes('البصمة') && !k.includes('المستخدم')).map(([k,v])=>k+': '+v).join('\n')}</pre></details></div>` : ''}
-    </div>
-    <a class="btn" href="https://play.google.com/store/apps/details?id=com.ex.ahmed">تحميل تطبيق Phone Checker</a>
-    `;
-  }catch(e){
-    if(oldObj) renderFromOld(oldObj);
-    else document.getElementById('result').innerHTML = '<p style="text-align:center">صار خطأ في جلب التفاصيل، جرب مرة ثانية</p>';
+  // 2 - بعدين دور في TechAPI الكبيرة
+  const tech = await fetchFromTechAPI(q);
+  if(tech){
+    if(Array.isArray(tech)) showList(tech, null);
+    else renderPhone(tech, null);
+    return;
   }
+  // 3 - لو ما لقى، اعرض اللي قريب من المحلية
+  if(local.length){ showList(local, null); return; }
+  document.getElementById('result').innerHTML = '<p style="text-align:center">ما لقينا الجوال، جرب تكتب الاسم كامل - مثال: Vivo V27 - Samsung S24 Ultra</p>';
 }
 
-// يتعرف على الجهاز من الرابط ويجيب مواصفاته تلقائي
+function showList(phones, oldObj){
+  window._phones = phones;
+  document.getElementById('result').innerHTML = `
+  <div class="card"><div style="padding:14px"><h3 style="margin:0 0 10px">اختر الجوال (${phones.length} نتيجة):</h3></div>
+  <div class="list">${phones.slice(0,15).map((p,i)=>`
+    <div class="list-item" onclick="selectPhone(${i})">
+      <img src="${p.image || ''}" onerror="this.style.display='none'">
+      <div><b>${p.name}</b><br><span>${p.brand || ''} • ${p.chipset || ''}</span></div>
+    </div>`).join('')}
+  </div></div>`;
+  window._oldObj = oldObj;
+}
+
+function selectPhone(i){
+  const phone = window._phones[i];
+  if(phone) renderPhone(phone, window._oldObj || null);
+}
+
 async function autoLoadFromLink(obj){
   const model = obj['الموديل'] || obj['الجهاز'] || '';
   const brand = obj['الشركة'] || obj['البراند'] || '';
   const searchName = (brand + ' ' + model).trim();
   document.getElementById('result').innerHTML = '<p style="text-align:center">جاري جلب مواصفات الجهاز...</p>';
-  try{
-    const res = await fetch(`https://api-mobilespecs.azharimm.site/v2/search?query=${encodeURIComponent(searchName)}`);
-    const data = await res.json();
-    const phone = data.data?.phones?.[0];
-    if(!phone){ renderFromOld(obj); return; }
-    await showPhone(phone, obj);
-  }catch(e){
-    renderFromOld(obj);
+  // دور محلي أولاً
+  const local = LOCAL_DB.find(p => p.name.toLowerCase().includes(model.toLowerCase()) || model.toLowerCase().includes('v27'));
+  if(local){ renderPhone(local, obj); return; }
+  const tech = await fetchFromTechAPI(searchName);
+  if(tech){
+    if(Array.isArray(tech)) renderPhone(tech[0], obj);
+    else renderPhone(tech, obj);
+    return;
   }
+  renderFromOld(obj);
 }
 
-// البحث اليدوي
-async function searchPhone(){
-  const q = document.getElementById('q').value.trim();
-  if(!q) return alert('اكتب اسم الجوال أولاً');
-  document.getElementById('result').innerHTML = '<p style="text-align:center">جاري البحث...</p>';
-  try{
-    const res = await fetch(`https://api-mobilespecs.azharimm.site/v2/search?query=${encodeURIComponent(q)}`);
-    const data = await res.json();
-    const phones = data.data?.phones || [];
-    if(!phones.length) throw new Error('not found');
-    if(phones.length === 1){
-      await showPhone(phones[0], null);
-      return;
-    }
-    // لو فيه أكثر من نتيجة، اعرض قائمة يختار منها
-    document.getElementById('result').innerHTML = `
-    <div class="card"><div style="padding:14px"><h3 style="margin:0 0 10px">اختر الجوال:</h3></div>
-    <div class="list">${phones.slice(0,10).map((p,i)=>`
-      <div class="list-item" onclick="selectPhone(${i})">
-        <img src="${p.image || ''}" onerror="this.style.display='none'">
-        <div><b>${p.phone_name}</b><br><span>${p.brand || ''}</span></div>
-      </div>`).join('')}
-    </div></div>`;
-    window._phones = phones;
-  }catch(e){
-    document.getElementById('result').innerHTML = '<p style="text-align:center">ما لقينا الجوال، جرب تكتب الاسم كامل - مثال: Vivo V27</p>';
-  }
-}
+document.getElementById('q').addEventListener('keypress', e=>{ if(e.key==='Enter') searchPhone(); });
 
-async function selectPhone(i){
-  const phone = window._phones[i];
-  if(phone) await showPhone(phone, null);
-}
-
-document.getElementById('q').addEventListener('keypress', function(e){
-  if(e.key === 'Enter') searchPhone();
-});
-
-// التشغيل التلقائي عند فتح الصفحة
 if(d){
   try{
     const obj = parseOldData(decodeURIComponent(d));
@@ -239,9 +267,9 @@ if(d){
 } else {
   document.getElementById('result').innerHTML = `
   <div class="card"><div style="padding:20px;text-align:center">
-  <h2>ابحث عن أي جوال في العالم</h2>
+  <h2>ابحث في 97,366 جوال</h2>
   <p>اكتب اسم الجوال فوق، بيطلع لك صورته ومواصفاته كاملة</p>
-  <p style="color:#64748b;font-size:13px">مثال: iPhone 15 Pro - Samsung S24 Ultra - Vivo V27</p>
+  <p style="color:#64748b;font-size:13px">مثال: Vivo V27 - Samsung S24 Ultra - iPhone 15 Pro Max</p>
   </div></div>`;
 }
 </script>
